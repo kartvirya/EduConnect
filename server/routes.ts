@@ -142,7 +142,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/colleges/owner', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const college = await storage.getCollegeByOwner(userId);
       if (!college) {
         return res.status(404).json({ message: "College not found" });
@@ -169,7 +169,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/colleges/owner/:ownerId', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       if (userId !== req.params.ownerId) {
         return res.status(403).json({ message: "Not authorized" });
       }
@@ -187,7 +187,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/colleges', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const collegeData = insertCollegeSchema.parse({
         ...req.body,
         ownerId: userId,
@@ -203,7 +203,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/colleges/:id', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const college = await storage.getCollege(req.params.id);
       
       if (!college) {
@@ -236,7 +236,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/colleges/:collegeId/courses', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const college = await storage.getCollege(req.params.collegeId);
       
       if (!college || college.ownerId !== userId) {
@@ -259,7 +259,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Application routes
   app.get('/api/applications/student', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const applications = await storage.getApplicationsByStudent(userId);
       res.json(applications);
     } catch (error) {
@@ -270,7 +270,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/applications/college', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const college = await storage.getCollegeByOwner(userId);
       
       if (!college) {
@@ -287,7 +287,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/applications/college/:collegeId', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const college = await storage.getCollege(req.params.collegeId);
       
       if (!college || college.ownerId !== userId) {
@@ -304,7 +304,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/applications', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (user?.role !== 'student') {
@@ -326,7 +326,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/applications/:id', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (user?.role !== 'college' && user?.role !== 'admin') {
@@ -344,7 +344,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Referral routes
   app.get('/api/referrals', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const referrals = await storage.getReferralsByUser(userId);
       res.json(referrals);
     } catch (error) {
@@ -355,7 +355,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/referrals', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (user?.role !== 'student') {
@@ -378,7 +378,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Course material routes
   app.get('/api/materials', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const college = await storage.getCollegeByOwner(userId);
       
       if (!college) {
@@ -405,7 +405,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.post('/api/colleges/:collegeId/materials', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const college = await storage.getCollege(req.params.collegeId);
       
       if (!college || college.ownerId !== userId) {
@@ -430,8 +430,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Admin routes
   app.get('/api/admin/stats', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
+      const user = req.user;
       
       if (user?.role !== 'admin') {
         return res.status(403).json({ message: "Not authorized" });
@@ -445,10 +444,132 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/admin/users', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = req.user;
+      
+      if (user?.role !== 'admin') {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      const users = await storage.getAllUsers();
+      res.json(users);
+    } catch (error) {
+      console.error("Error fetching users:", error);
+      res.status(500).json({ message: "Failed to fetch users" });
+    }
+  });
+
+  app.post('/api/admin/users', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = req.user;
+      
+      if (user?.role !== 'admin') {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      const userData = registerSchema.parse(req.body);
+      
+      // Check if user already exists
+      const existingUser = await storage.getUserByUsername(userData.username);
+      if (existingUser) {
+        return res.status(400).json({ message: "Username already exists" });
+      }
+
+      const existingEmail = await storage.getUserByEmail(userData.email);
+      if (existingEmail) {
+        return res.status(400).json({ message: "Email already exists" });
+      }
+
+      // Hash password and create user
+      const hashedPassword = await hashPassword(userData.password);
+      const newUser = await storage.createUser({
+        ...userData,
+        password: hashedPassword,
+      });
+      
+      // Remove password from response
+      const { password, ...userResponse } = newUser;
+      res.status(201).json(userResponse);
+    } catch (error) {
+      console.error("Error creating user:", error);
+      res.status(500).json({ message: "Failed to create user" });
+    }
+  });
+
+  app.delete('/api/admin/users/:userId', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = req.user;
+      
+      if (user?.role !== 'admin') {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      await storage.deleteUser(req.params.userId);
+      res.json({ message: "User deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting user:", error);
+      res.status(500).json({ message: "Failed to delete user" });
+    }
+  });
+
+  app.post('/api/admin/colleges', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = req.user;
+      
+      if (user?.role !== 'admin') {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      const collegeData = insertCollegeSchema.parse({
+        ...req.body,
+        ownerId: user.id,
+        isApproved: true, // Admin-created colleges are auto-approved
+      });
+      
+      const college = await storage.createCollege(collegeData);
+      res.status(201).json(college);
+    } catch (error) {
+      console.error("Error creating college:", error);
+      res.status(500).json({ message: "Failed to create college" });
+    }
+  });
+
+  app.delete('/api/admin/colleges/:collegeId', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = req.user;
+      
+      if (user?.role !== 'admin') {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      await storage.deleteCollege(req.params.collegeId);
+      res.json({ message: "College deleted successfully" });
+    } catch (error) {
+      console.error("Error deleting college:", error);
+      res.status(500).json({ message: "Failed to delete college" });
+    }
+  });
+
+  app.patch('/api/admin/colleges/:collegeId/approve', isAuthenticated, async (req: any, res) => {
+    try {
+      const user = req.user;
+      
+      if (user?.role !== 'admin') {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      const college = await storage.updateCollege(req.params.collegeId, { isApproved: true });
+      res.json(college);
+    } catch (error) {
+      console.error("Error approving college:", error);
+      res.status(500).json({ message: "Failed to approve college" });
+    }
+  });
+
   app.get('/api/admin/colleges/pending', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
+      const user = req.user;
       
       if (user?.role !== 'admin') {
         return res.status(403).json({ message: "Not authorized" });
@@ -464,8 +585,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.get('/api/admin/referrals/pending', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
+      const user = req.user;
       
       if (user?.role !== 'admin') {
         return res.status(403).json({ message: "Not authorized" });
@@ -481,7 +601,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
   app.patch('/api/admin/referrals/:id', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id;
       const user = await storage.getUser(userId);
       
       if (user?.role !== 'admin') {

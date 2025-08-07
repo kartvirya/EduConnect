@@ -243,35 +243,36 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAdminStats(): Promise<{
+    totalUsers: number;
     totalColleges: number;
-    totalStudents: number;
+    totalApplications: number;
     totalReferrals: number;
-    totalRevenue: string;
+    studentCount: number;
+    collegeCount: number;
+    adminCount: number;
+    approvedColleges: number;
+    activeReferrals: number;
   }> {
-    const [collegeCount] = await db
-      .select({ count: count() })
-      .from(colleges)
-      .where(eq(colleges.isApproved, true));
-
-    const [studentCount] = await db
-      .select({ count: count() })
-      .from(users)
-      .where(eq(users.role, 'student'));
-
-    const [referralCount] = await db
-      .select({ count: count() })
-      .from(referrals);
-
-    const [revenueSum] = await db
-      .select({ sum: sql<string>`COALESCE(SUM(${referrals.amount}), 0)` })
-      .from(referrals)
-      .where(eq(referrals.status, 'paid'));
-
+    const [totalUsers] = await db.select({ count: count() }).from(users);
+    const [totalColleges] = await db.select({ count: count() }).from(colleges);
+    const [totalApplications] = await db.select({ count: count() }).from(applications);
+    const [totalReferrals] = await db.select({ count: count() }).from(referrals);
+    const [studentCount] = await db.select({ count: count() }).from(users).where(eq(users.role, 'student'));
+    const [collegeCount] = await db.select({ count: count() }).from(users).where(eq(users.role, 'college'));
+    const [adminCount] = await db.select({ count: count() }).from(users).where(eq(users.role, 'admin'));
+    const [approvedColleges] = await db.select({ count: count() }).from(colleges).where(eq(colleges.isApproved, true));
+    const [activeReferrals] = await db.select({ count: count() }).from(referrals).where(eq(referrals.status, 'active'));
+    
     return {
-      totalColleges: collegeCount.count,
-      totalStudents: studentCount.count,
-      totalReferrals: referralCount.count,
-      totalRevenue: revenueSum.sum || '0',
+      totalUsers: totalUsers.count,
+      totalColleges: totalColleges.count,
+      totalApplications: totalApplications.count,
+      totalReferrals: totalReferrals.count,
+      studentCount: studentCount.count,
+      collegeCount: collegeCount.count,
+      adminCount: adminCount.count,
+      approvedColleges: approvedColleges.count,
+      activeReferrals: activeReferrals.count,
     };
   }
 
@@ -298,6 +299,28 @@ export class DatabaseStorage implements IStorage {
       .returning();
     
     return updatedReferral;
+  }
+
+  async getAllUsers(): Promise<User[]> {
+    return await db.select().from(users).orderBy(desc(users.createdAt));
+  }
+
+  async deleteUser(id: string): Promise<void> {
+    await db.delete(users).where(eq(users.id, id));
+  }
+
+  async deleteCollege(id: string): Promise<void> {
+    await db.delete(colleges).where(eq(colleges.id, id));
+  }
+
+  async updateCollege(id: string, updates: Partial<College>): Promise<College> {
+    const [updatedCollege] = await db
+      .update(colleges)
+      .set(updates)
+      .where(eq(colleges.id, id))
+      .returning();
+    
+    return updatedCollege;
   }
 
   async seedDatabase(): Promise<void> {
