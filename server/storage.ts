@@ -20,6 +20,7 @@ import {
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, and, like, ilike, desc, count, sql } from "drizzle-orm";
+import { sampleUsers, sampleColleges, sampleCourses } from "./sampleData";
 
 export interface IStorage {
   // User operations (required for Replit Auth)
@@ -65,6 +66,9 @@ export interface IStorage {
     totalReferrals: number;
     totalRevenue: string;
   }>;
+  
+  // Data seeding
+  seedDatabase(): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -96,7 +100,6 @@ export class DatabaseStorage implements IStorage {
     city?: string;
     isApproved?: boolean;
   }): Promise<College[]> {
-    let query = db.select().from(colleges);
     const conditions = [];
 
     if (filters?.isApproved !== undefined) {
@@ -118,10 +121,10 @@ export class DatabaseStorage implements IStorage {
     }
 
     if (conditions.length > 0) {
-      query = query.where(and(...conditions));
+      return await db.select().from(colleges).where(and(...conditions)).orderBy(desc(colleges.rating));
     }
 
-    return await query.orderBy(desc(colleges.rating));
+    return await db.select().from(colleges).orderBy(desc(colleges.rating));
   }
 
   async getCollege(id: string): Promise<College | undefined> {
@@ -269,6 +272,48 @@ export class DatabaseStorage implements IStorage {
       totalRevenue: revenueSum.sum || '0',
     };
   }
+
+  async seedDatabase(): Promise<void> {
+    try {
+      console.log('Seeding database with sample data...');
+      
+      // Seed users first (they need to exist for colleges)
+      for (const userData of sampleUsers) {
+        await this.upsertUser(userData);
+      }
+      
+      // Seed colleges
+      for (const collegeData of sampleColleges) {
+        try {
+          await db.insert(colleges).values(collegeData).onConflictDoNothing();
+        } catch (error) {
+          console.warn(`College ${collegeData.name} already exists or error occurred:`, error);
+        }
+      }
+      
+      // Seed courses
+      for (const courseData of sampleCourses) {
+        try {
+          await db.insert(courses).values(courseData).onConflictDoNothing();
+        } catch (error) {
+          console.warn(`Course ${courseData.name} already exists or error occurred:`, error);
+        }
+      }
+      
+      console.log('Database seeding completed successfully!');
+    } catch (error) {
+      console.error('Error seeding database:', error);
+    }
+  }
 }
 
 export const storage = new DatabaseStorage();
+
+// Initialize database with sample data on startup
+(async () => {
+  try {
+    await storage.seedDatabase();
+  } catch (error) {
+    console.error('Failed to seed database:', error);
+  }
+})();

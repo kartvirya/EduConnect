@@ -56,6 +56,24 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/colleges/owner/:ownerId', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      if (userId !== req.params.ownerId) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+      
+      const college = await storage.getCollegeByOwner(userId);
+      if (!college) {
+        return res.status(404).json({ message: "College not found" });
+      }
+      res.json(college);
+    } catch (error) {
+      console.error("Error fetching college by owner:", error);
+      res.status(500).json({ message: "Failed to fetch college" });
+    }
+  });
+
   app.post('/api/colleges', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;

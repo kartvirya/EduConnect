@@ -32,19 +32,24 @@ export default function AdminDashboard() {
   }, [isAuthenticated, isLoading, user, toast]);
 
   // Fetch admin stats
-  const { data: stats, isLoading: statsLoading } = useQuery({
+  const { data: stats, isLoading: statsLoading } = useQuery<{
+    totalColleges: number;
+    totalStudents: number;
+    totalReferrals: number;
+    totalRevenue: string;
+  }>({
     queryKey: ["/api/admin/stats"],
     enabled: isAuthenticated && user?.role === 'admin',
   });
 
   // Fetch pending colleges
-  const { data: pendingColleges = [], isLoading: pendingCollegesLoading } = useQuery({
+  const { data: pendingColleges = [], isLoading: pendingCollegesLoading } = useQuery<College[]>({
     queryKey: ["/api/admin/colleges/pending"],
     enabled: isAuthenticated && user?.role === 'admin',
   });
 
   // Fetch pending referrals
-  const { data: pendingReferrals = [], isLoading: pendingReferralsLoading } = useQuery({
+  const { data: pendingReferrals = [], isLoading: pendingReferralsLoading } = useQuery<Referral[]>({
     queryKey: ["/api/admin/referrals/pending"],
     enabled: isAuthenticated && user?.role === 'admin',
   });

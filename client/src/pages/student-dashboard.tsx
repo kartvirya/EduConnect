@@ -1,21 +1,31 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
 import { isUnauthorizedError } from "@/lib/authUtils";
-import Navbar from "@/components/layout/navbar";
+import Navbar from "@/components/navbar";
+import CollegeSearch from "@/components/college-search";
+import ApplicationModal from "@/components/application-modal";
 import StatsCard from "@/components/stats-card";
-import CollegeCard from "@/components/college-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Send, Users, DollarSign, FileText } from "lucide-react";
+import { 
+  Search, 
+  Users, 
+  DollarSign, 
+  FileText, 
+  CheckCircle, 
+  Clock, 
+  XCircle,
+  Eye
+} from "lucide-react";
 import type { College, Application } from "@shared/schema";
 
 export default function StudentDashboard() {
   const { toast } = useToast();
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
+  const [selectedCollege, setSelectedCollege] = useState<College | null>(null);
+  const [isApplicationModalOpen, setIsApplicationModalOpen] = useState(false);
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -33,13 +43,13 @@ export default function StudentDashboard() {
   }, [isAuthenticated, isLoading, toast]);
 
   // Fetch colleges
-  const { data: colleges = [], isLoading: collegesLoading } = useQuery({
-    queryKey: ["/api/colleges?approved=true"],
+  const { data: colleges = [], isLoading: collegesLoading } = useQuery<College[]>({
+    queryKey: ["/api/colleges", { approved: "true" }],
     enabled: isAuthenticated,
   });
 
   // Fetch student applications
-  const { data: applications = [], isLoading: applicationsLoading } = useQuery({
+  const { data: applications = [], isLoading: applicationsLoading } = useQuery<Application[]>({
     queryKey: ["/api/applications/student"],
     enabled: isAuthenticated,
   });
@@ -60,13 +70,18 @@ export default function StudentDashboard() {
   };
 
   const handleApply = (college: College) => {
-    // TODO: Open application modal
-    console.log("Apply to:", college.name);
+    setSelectedCollege(college);
+    setIsApplicationModalOpen(true);
   };
 
-  const totalEarnings = referrals
-    .filter((r: any) => r.status === 'paid')
-    .reduce((sum: number, r: any) => sum + parseFloat(r.amount || '0'), 0);
+  const closeApplicationModal = () => {
+    setSelectedCollege(null);
+    setIsApplicationModalOpen(false);
+  };
+
+  const totalEarnings = (referrals as any[])
+    .filter((r) => r.status === 'paid')
+    .reduce((sum: number, r) => sum + parseFloat(r.amount || '0'), 0);
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -108,63 +123,10 @@ export default function StudentDashboard() {
         </div>
 
         {/* College Search Section */}
-        <Card className="mb-8">
-          <CardHeader>
-            <CardTitle>Find Your Perfect College</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex flex-col lg:flex-row gap-4 mb-6">
-              <div className="flex-1">
-                <Input 
-                  placeholder="Search colleges, courses, or locations..." 
-                  className="w-full"
-                />
-              </div>
-              <div className="flex gap-2">
-                <Select>
-                  <SelectTrigger className="w-40">
-                    <SelectValue placeholder="All States" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="maharashtra">Maharashtra</SelectItem>
-                    <SelectItem value="karnataka">Karnataka</SelectItem>
-                    <SelectItem value="tamil-nadu">Tamil Nadu</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Select>
-                  <SelectTrigger className="w-40">
-                    <SelectValue placeholder="All Courses" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="engineering">Engineering</SelectItem>
-                    <SelectItem value="medical">Medical</SelectItem>
-                    <SelectItem value="business">Business</SelectItem>
-                  </SelectContent>
-                </Select>
-                <Button className="flex items-center gap-2">
-                  <Search className="h-4 w-4" />
-                  Search
-                </Button>
-              </div>
-            </div>
-
-            {/* College Results */}
-            {collegesLoading ? (
-              <div>Loading colleges...</div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {colleges.slice(0, 6).map((college: College) => (
-                  <CollegeCard
-                    key={college.id}
-                    college={college}
-                    onViewDetails={handleViewDetails}
-                    onApply={handleApply}
-                  />
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <CollegeSearch 
+          onViewDetails={handleViewDetails}
+          onApply={handleApply}
+        />
 
         {/* Recent Applications */}
         <Card>
@@ -183,7 +145,7 @@ export default function StudentDashboard() {
               </div>
             ) : (
               <div className="space-y-4">
-                {applications.slice(0, 5).map((application: Application) => (
+                {applications.slice(0, 5).map((application) => (
                   <div 
                     key={application.id}
                     className="flex items-center justify-between p-4 border border-gray-200 rounded-lg"
@@ -210,7 +172,7 @@ export default function StudentDashboard() {
                         {application.status}
                       </span>
                       <span className="text-sm text-gray-500">
-                        {new Date(application.appliedAt).toLocaleDateString()}
+                        {application.appliedAt ? new Date(application.appliedAt).toLocaleDateString() : 'N/A'}
                       </span>
                     </div>
                   </div>
@@ -220,6 +182,13 @@ export default function StudentDashboard() {
           </CardContent>
         </Card>
       </div>
+
+      {/* Application Modal */}
+      <ApplicationModal
+        college={selectedCollege}
+        isOpen={isApplicationModalOpen}
+        onClose={closeApplicationModal}
+      />
     </div>
   );
 }

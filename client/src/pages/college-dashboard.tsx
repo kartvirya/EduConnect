@@ -41,19 +41,19 @@ export default function CollegeDashboard() {
   }, [isAuthenticated, isLoading, user, toast]);
 
   // Fetch college profile
-  const { data: college, isLoading: collegeLoading } = useQuery({
-    queryKey: ["/api/colleges", user?.id],
+  const { data: college, isLoading: collegeLoading } = useQuery<College>({
+    queryKey: ["/api/colleges/owner", user?.id],
     enabled: isAuthenticated && user?.role === 'college',
   });
 
   // Fetch applications
-  const { data: applications = [], isLoading: applicationsLoading } = useQuery({
+  const { data: applications = [], isLoading: applicationsLoading } = useQuery<Application[]>({
     queryKey: ["/api/applications/college", college?.id],
     enabled: isAuthenticated && !!college?.id,
   });
 
   // Fetch course materials
-  const { data: materials = [], isLoading: materialsLoading } = useQuery({
+  const { data: materials = [], isLoading: materialsLoading } = useQuery<CourseMaterial[]>({
     queryKey: ["/api/colleges", college?.id, "materials"],
     enabled: isAuthenticated && !!college?.id,
   });
@@ -147,7 +147,7 @@ export default function CollegeDashboard() {
     updateApplicationMutation.mutate({ id, status });
   };
 
-  const pendingApplications = applications.filter((app: Application) => app.status === 'pending');
+  const pendingApplications = applications.filter(app => app.status === 'pending');
   const totalCommission = parseFloat(college?.commissionRate || '0') * (college?.totalStudents || 0) * 100; // Simplified calculation
 
   return (
@@ -226,7 +226,7 @@ export default function CollegeDashboard() {
                       </TableCell>
                       <TableCell>Course Name</TableCell>
                       <TableCell>
-                        {new Date(application.appliedAt).toLocaleDateString()}
+                        {application.appliedAt ? new Date(application.appliedAt).toLocaleDateString() : 'N/A'}
                       </TableCell>
                       <TableCell>
                         <span 
