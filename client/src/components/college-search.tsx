@@ -19,12 +19,18 @@ export default function CollegeSearch({ onViewDetails, onApply }: CollegeSearchP
   const [selectedCity, setSelectedCity] = useState("all");
 
   const { data: colleges = [], isLoading, refetch } = useQuery<College[]>({
-    queryKey: ["/api/colleges", { 
-      search: searchTerm || undefined,
-      state: selectedState !== "all" ? selectedState : undefined,
-      city: selectedCity !== "all" ? selectedCity : undefined,
-      approved: "true" 
-    }],
+    queryKey: ["/api/colleges", searchTerm, selectedState, selectedCity],
+    queryFn: async () => {
+      const params = new URLSearchParams();
+      if (searchTerm) params.append('search', searchTerm);
+      if (selectedState !== "all") params.append('state', selectedState);
+      if (selectedCity !== "all") params.append('city', selectedCity);
+      params.append('approved', 'true');
+
+      const response = await fetch(`/api/colleges?${params.toString()}`);
+      if (!response.ok) throw new Error('Failed to fetch colleges');
+      return response.json();
+    },
   });
 
   const handleSearch = () => {

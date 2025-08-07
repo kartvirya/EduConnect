@@ -58,14 +58,14 @@ export interface IStorage {
   createCourseMaterial(material: InsertCourseMaterial): Promise<CourseMaterial>;
   
   // Admin operations
-  getPendingColleges(): Promise<College[]>;
-  getPendingReferrals(): Promise<Referral[]>;
-  getStats(): Promise<{
+  getAdminStats(): Promise<{
     totalColleges: number;
     totalStudents: number;
     totalReferrals: number;
     totalRevenue: string;
   }>;
+  getReferrals(filters?: { status?: string }): Promise<Referral[]>;
+  updateReferral(id: string, updates: Partial<Referral>): Promise<Referral>;
   
   // Data seeding
   seedDatabase(): Promise<void>;
@@ -240,7 +240,7 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(referrals.createdAt));
   }
 
-  async getStats(): Promise<{
+  async getAdminStats(): Promise<{
     totalColleges: number;
     totalStudents: number;
     totalReferrals: number;
@@ -271,6 +271,31 @@ export class DatabaseStorage implements IStorage {
       totalReferrals: referralCount.count,
       totalRevenue: revenueSum.sum || '0',
     };
+  }
+
+  async getReferrals(filters?: { status?: string }): Promise<Referral[]> {
+    if (filters?.status) {
+      return await db
+        .select()
+        .from(referrals)
+        .where(eq(referrals.status, filters.status as any))
+        .orderBy(desc(referrals.createdAt));
+    }
+    
+    return await db
+      .select()
+      .from(referrals)
+      .orderBy(desc(referrals.createdAt));
+  }
+
+  async updateReferral(id: string, updates: Partial<Referral>): Promise<Referral> {
+    const [updatedReferral] = await db
+      .update(referrals)
+      .set(updates)
+      .where(eq(referrals.id, id))
+      .returning();
+    
+    return updatedReferral;
   }
 
   async seedDatabase(): Promise<void> {

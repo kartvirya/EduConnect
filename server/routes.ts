@@ -280,18 +280,37 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+
+
   // Admin routes
+  app.get('/api/admin/stats', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const user = await storage.getUser(userId);
+      
+      if (user?.role !== 'admin') {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+
+      const stats = await storage.getAdminStats();
+      res.json(stats);
+    } catch (error) {
+      console.error("Error fetching admin stats:", error);
+      res.status(500).json({ message: "Failed to fetch admin stats" });
+    }
+  });
+
   app.get('/api/admin/colleges/pending', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
       
       if (user?.role !== 'admin') {
-        return res.status(403).json({ message: "Admin access required" });
+        return res.status(403).json({ message: "Not authorized" });
       }
 
-      const pendingColleges = await storage.getPendingColleges();
-      res.json(pendingColleges);
+      const colleges = await storage.getColleges({ isApproved: false });
+      res.json(colleges);
     } catch (error) {
       console.error("Error fetching pending colleges:", error);
       res.status(500).json({ message: "Failed to fetch pending colleges" });
@@ -304,31 +323,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const user = await storage.getUser(userId);
       
       if (user?.role !== 'admin') {
-        return res.status(403).json({ message: "Admin access required" });
+        return res.status(403).json({ message: "Not authorized" });
       }
 
-      const pendingReferrals = await storage.getPendingReferrals();
-      res.json(pendingReferrals);
+      const referrals = await storage.getReferrals({ status: 'pending' });
+      res.json(referrals);
     } catch (error) {
       console.error("Error fetching pending referrals:", error);
       res.status(500).json({ message: "Failed to fetch pending referrals" });
     }
   });
 
-  app.get('/api/admin/stats', isAuthenticated, async (req: any, res) => {
+  app.patch('/api/admin/referrals/:id', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
       const user = await storage.getUser(userId);
       
       if (user?.role !== 'admin') {
-        return res.status(403).json({ message: "Admin access required" });
+        return res.status(403).json({ message: "Not authorized" });
       }
 
-      const stats = await storage.getStats();
-      res.json(stats);
+      const updatedReferral = await storage.updateReferral(req.params.id, req.body);
+      res.json(updatedReferral);
     } catch (error) {
-      console.error("Error fetching stats:", error);
-      res.status(500).json({ message: "Failed to fetch stats" });
+      console.error("Error updating referral:", error);
+      res.status(500).json({ message: "Failed to update referral" });
     }
   });
 

@@ -17,7 +17,8 @@ import {
   CheckCircle, 
   Clock, 
   XCircle,
-  Eye
+  Eye,
+  Send
 } from "lucide-react";
 import type { College, Application } from "@shared/schema";
 

@@ -139,7 +139,7 @@ export default function ApplicationModal({ college, isOpen, onClose }: Applicati
                     </FormControl>
                     <SelectContent>
                       {courses.length === 0 ? (
-                        <SelectItem value="" disabled>
+                        <SelectItem value="no-courses" disabled>
                           No courses available
                         </SelectItem>
                       ) : (
