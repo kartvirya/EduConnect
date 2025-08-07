@@ -6,7 +6,7 @@ import {
   referrals,
   courseMaterials,
   type User,
-  type UpsertUser,
+  type InsertUser,
   type College,
   type InsertCollege,
   type Course,
@@ -23,9 +23,11 @@ import { eq, and, like, ilike, desc, count, sql } from "drizzle-orm";
 import { sampleUsers, sampleColleges, sampleCourses } from "./sampleData";
 
 export interface IStorage {
-  // User operations (required for Replit Auth)
+  // User operations
   getUser(id: string): Promise<User | undefined>;
-  upsertUser(user: UpsertUser): Promise<User>;
+  getUserByUsername(username: string): Promise<User | undefined>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  createUser(user: InsertUser): Promise<User>;
   
   // College operations
   getColleges(filters?: {
@@ -78,18 +80,18 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async upsertUser(userData: UpsertUser): Promise<User> {
-    const [user] = await db
-      .insert(users)
-      .values(userData)
-      .onConflictDoUpdate({
-        target: users.id,
-        set: {
-          ...userData,
-          updatedAt: new Date(),
-        },
-      })
-      .returning();
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.email, email));
+    return user;
+  }
+
+  async createUser(userData: InsertUser): Promise<User> {
+    const [user] = await db.insert(users).values(userData).returning();
     return user;
   }
 
@@ -302,9 +304,17 @@ export class DatabaseStorage implements IStorage {
     try {
       console.log('Seeding database with sample data...');
       
-      // Seed users first (they need to exist for colleges)
+      // Create demo users
+      const { createSampleUsers } = await import('./sample-auth-data');
+      const sampleUsers = await createSampleUsers();
+      
       for (const userData of sampleUsers) {
-        await this.upsertUser(userData);
+        try {
+          await this.createUser(userData);
+          console.log(`Created demo user: ${userData.username}`);
+        } catch (error) {
+          console.log(`Demo user ${userData.username} already exists or error occurred`);
+        }
       }
       
       // Seed colleges

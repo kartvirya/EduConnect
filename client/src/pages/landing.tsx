@@ -73,7 +73,7 @@ export default function Landing() {
               <a href="#about">About</a>
             </Button>
             <Button asChild>
-              <a href="/api/login">Get Started</a>
+              <a href="/login">Sign In</a>
             </Button>
           </div>
         </div>
@@ -95,7 +95,7 @@ export default function Landing() {
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
             <Button size="lg" className="text-lg px-8 py-6" asChild>
-              <a href="/api/login">
+              <a href="/login">
                 Start Your Journey <ArrowRight className="ml-2 h-5 w-5" />
               </a>
             </Button>
