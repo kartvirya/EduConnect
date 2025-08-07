@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -57,7 +57,7 @@ export default function ApplicationModal({ college, isOpen, onClose }: Applicati
   });
 
   // Reset form when college changes
-  useState(() => {
+  useEffect(() => {
     if (college) {
       form.reset({
         collegeId: college.id,
@@ -65,7 +65,7 @@ export default function ApplicationModal({ college, isOpen, onClose }: Applicati
         notes: "",
       });
     }
-  });
+  }, [college, form]);
 
   const submitApplicationMutation = useMutation({
     mutationFn: async (data: z.infer<typeof applicationFormSchema>) => {

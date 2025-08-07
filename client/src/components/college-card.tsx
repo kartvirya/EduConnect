@@ -1,16 +1,17 @@
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, Star, Users, BookOpen, Eye, GraduationCap } from "lucide-react";
+import { MapPin, Star, Users, BookOpen, Eye, GraduationCap, Send } from "lucide-react";
 import type { College } from "@shared/schema";
 
 interface CollegeCardProps {
   college: College;
   onViewDetails: (college: College) => void;
   onApply: (college: College) => void;
+  onRefer?: (college: College) => void;
 }
 
-export default function CollegeCard({ college, onViewDetails, onApply }: CollegeCardProps) {
+export default function CollegeCard({ college, onViewDetails, onApply, onRefer }: CollegeCardProps) {
   return (
     <Card className="h-full flex flex-col hover:shadow-lg transition-shadow">
       <CardHeader className="pb-3">
@@ -71,24 +72,37 @@ export default function CollegeCard({ college, onViewDetails, onApply }: College
         </div>
       </CardContent>
 
-      <CardFooter className="pt-4 space-x-2">
-        <Button 
-          variant="outline" 
-          size="sm" 
-          onClick={() => onViewDetails(college)}
-          className="flex-1 flex items-center gap-2"
-        >
-          <Eye className="h-4 w-4" />
-          View Details
-        </Button>
-        <Button 
-          onClick={() => onApply(college)} 
-          size="sm"
-          className="flex-1"
-          disabled={!college.isApproved}
-        >
-          Apply Now
-        </Button>
+      <CardFooter className="pt-4 flex flex-col gap-2">
+        <div className="flex space-x-2 w-full">
+          <Button 
+            variant="outline" 
+            size="sm" 
+            onClick={() => onViewDetails(college)}
+            className="flex-1 flex items-center gap-2"
+          >
+            <Eye className="h-4 w-4" />
+            View Details
+          </Button>
+          <Button 
+            onClick={() => onApply(college)} 
+            size="sm"
+            className="flex-1"
+            disabled={!college.isApproved}
+          >
+            Apply Now
+          </Button>
+        </div>
+        {onRefer && (
+          <Button 
+            variant="outline"
+            size="sm"
+            onClick={() => onRefer(college)}
+            className="w-full flex items-center gap-2 bg-blue-50 hover:bg-blue-100 text-blue-700 border-blue-200"
+          >
+            <Send className="h-4 w-4" />
+            Refer & Earn ₹500
+          </Button>
+        )}
       </CardFooter>
     </Card>
   );

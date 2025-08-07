@@ -6,6 +6,7 @@ import { isUnauthorizedError } from "@/lib/authUtils";
 import Navbar from "@/components/navbar";
 import CollegeSearch from "@/components/college-search";
 import ApplicationModal from "@/components/application-modal";
+import ReferralModal from "@/components/referral-modal";
 import StatsCard from "@/components/stats-card";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ export default function StudentDashboard() {
   const { isAuthenticated, isLoading, user } = useAuth();
   const [selectedCollege, setSelectedCollege] = useState<College | null>(null);
   const [isApplicationModalOpen, setIsApplicationModalOpen] = useState(false);
+  const [isReferralModalOpen, setIsReferralModalOpen] = useState(false);
 
   // Redirect to home if not authenticated
   useEffect(() => {
@@ -73,6 +75,11 @@ export default function StudentDashboard() {
   const handleApply = (college: College) => {
     setSelectedCollege(college);
     setIsApplicationModalOpen(true);
+  };
+
+  const handleRefer = (college: College) => {
+    setSelectedCollege(college);
+    setIsReferralModalOpen(true);
   };
 
   const closeApplicationModal = () => {
@@ -127,6 +134,7 @@ export default function StudentDashboard() {
         <CollegeSearch 
           onViewDetails={handleViewDetails}
           onApply={handleApply}
+          onRefer={handleRefer}
         />
 
         {/* Recent Applications */}
@@ -188,7 +196,14 @@ export default function StudentDashboard() {
       <ApplicationModal
         college={selectedCollege}
         isOpen={isApplicationModalOpen}
-        onClose={closeApplicationModal}
+        onClose={() => setIsApplicationModalOpen(false)}
+      />
+      
+      {/* Referral Modal */}
+      <ReferralModal
+        college={selectedCollege}
+        isOpen={isReferralModalOpen}
+        onClose={() => setIsReferralModalOpen(false)}
       />
     </div>
   );

@@ -11,9 +11,10 @@ import type { College } from "@shared/schema";
 interface CollegeSearchProps {
   onViewDetails: (college: College) => void;
   onApply: (college: College) => void;
+  onRefer?: (college: College) => void;
 }
 
-export default function CollegeSearch({ onViewDetails, onApply }: CollegeSearchProps) {
+export default function CollegeSearch({ onViewDetails, onApply, onRefer }: CollegeSearchProps) {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedState, setSelectedState] = useState("all");
   const [selectedCity, setSelectedCity] = useState("all");
@@ -125,6 +126,7 @@ export default function CollegeSearch({ onViewDetails, onApply }: CollegeSearchP
                 college={college}
                 onViewDetails={onViewDetails}
                 onApply={onApply}
+                onRefer={onRefer}
               />
             ))}
           </div>

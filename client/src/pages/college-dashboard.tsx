@@ -42,20 +42,20 @@ export default function CollegeDashboard() {
 
   // Fetch college profile
   const { data: college, isLoading: collegeLoading } = useQuery<College>({
-    queryKey: ["/api/colleges/owner", user?.id],
+    queryKey: ["/api/colleges/owner"],
     enabled: isAuthenticated && user?.role === 'college',
   });
 
   // Fetch applications
   const { data: applications = [], isLoading: applicationsLoading } = useQuery<Application[]>({
-    queryKey: ["/api/applications/college", college?.id],
-    enabled: isAuthenticated && !!college?.id,
+    queryKey: ["/api/applications/college"],
+    enabled: isAuthenticated && user?.role === 'college',
   });
 
   // Fetch course materials
   const { data: materials = [], isLoading: materialsLoading } = useQuery<CourseMaterial[]>({
-    queryKey: ["/api/colleges", college?.id, "materials"],
-    enabled: isAuthenticated && !!college?.id,
+    queryKey: ["/api/materials"],
+    enabled: isAuthenticated && user?.role === 'college',
   });
 
   // Update profile form when college data loads

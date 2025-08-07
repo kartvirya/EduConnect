@@ -43,6 +43,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/colleges/owner', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const college = await storage.getCollegeByOwner(userId);
+      if (!college) {
+        return res.status(404).json({ message: "College not found" });
+      }
+      res.json(college);
+    } catch (error) {
+      console.error("Error fetching college:", error);
+      res.status(500).json({ message: "Failed to fetch college" });
+    }
+  });
+
   app.get('/api/colleges/:id', async (req, res) => {
     try {
       const college = await storage.getCollege(req.params.id);
@@ -157,6 +171,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  app.get('/api/applications/college', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const college = await storage.getCollegeByOwner(userId);
+      
+      if (!college) {
+        return res.status(403).json({ message: "College not found" });
+      }
+
+      const applications = await storage.getApplicationsByCollege(college.id);
+      res.json(applications);
+    } catch (error) {
+      console.error("Error fetching college applications:", error);
+      res.status(500).json({ message: "Failed to fetch applications" });
+    }
+  });
+
   app.get('/api/applications/college/:collegeId', isAuthenticated, async (req: any, res) => {
     try {
       const userId = req.user.claims.sub;
@@ -248,6 +279,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Course material routes
+  app.get('/api/materials', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const college = await storage.getCollegeByOwner(userId);
+      
+      if (!college) {
+        return res.status(403).json({ message: "College not found" });
+      }
+
+      const materials = await storage.getMaterialsByCollege(college.id);
+      res.json(materials);
+    } catch (error) {
+      console.error("Error fetching materials:", error);
+      res.status(500).json({ message: "Failed to fetch materials" });
+    }
+  });
+
   app.get('/api/colleges/:collegeId/materials', async (req, res) => {
     try {
       const materials = await storage.getMaterialsByCollege(req.params.collegeId);
